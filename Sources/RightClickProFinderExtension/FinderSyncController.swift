@@ -91,7 +91,12 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         pendingMenuActions.removeAll()
         nextMenuActionTag = 1
 
-        let presentation = menuBuilder.buildMenu(config: config, context: context, bookmarks: bookmarks)
+        let presentation = menuBuilder.buildMenu(
+            config: config,
+            context: context,
+            bookmarks: bookmarks,
+            hasCutItems: hasPendingCutItems()
+        )
         let menu = NSMenu(title: "快捷操作")
 
         for item in presentation.rootItems {
@@ -115,6 +120,16 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         logSlowMenuIfNeeded(startedAt: menuStart, itemCount: menu.items.count)
 
         return menu.items.isEmpty ? nil : menu
+    }
+
+    // 剪切记录由 ActionRunner 写入，扩展可能有多个进程，所以每次开菜单都从磁盘读。
+    private func hasPendingCutItems() -> Bool {
+        do {
+            return try FileBackedCutClipboardStore(url: paths.cutClipboardURL).load().map { !$0.sourceURLs.isEmpty } ?? false
+        } catch {
+            // 读不到剪切状态时仍显示粘贴，由 ActionRunner 给出明确结果。
+            return true
+        }
     }
 
     private func loadConfigurationForStartupInBackground() {

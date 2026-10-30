@@ -187,7 +187,9 @@ public final class FileOperationService {
 
         for (index, sourceURL) in sourceURLs.enumerated() {
             // 移动回所在目录是空操作；否则冲突处理会把原文件改名成「… copy」。
-            if operation == .move, isSameDirectory(sourceURL.deletingLastPathComponent(), destinationDirectory) {
+            if operation == .move,
+               fileManager.fileExists(atPath: sourceURL.path),
+               isSameDirectory(sourceURL.deletingLastPathComponent(), destinationDirectory) {
                 completed.append(FileOperationOutcome(sourceURL: sourceURL, destinationURL: sourceURL, operation: operation))
                 continue
             }
