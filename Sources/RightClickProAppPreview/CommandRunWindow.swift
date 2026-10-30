@@ -255,8 +255,7 @@ final class CommandRunWindowCoordinator {
         window.backgroundColor = SettingsTheme.windowBackgroundColor
         window.contentViewController = NSHostingController(rootView: view)
         window.center()
-        window.makeKeyAndOrderFront(nil)
-        NSApplication.shared.activate(ignoringOtherApps: true)
+        // 本机定制：命令静默执行，不弹运行窗口、不抢前台（原 0.2.0 二进制补丁）。
         windows[request.id] = window
 
         NotificationCenter.default.addObserver(

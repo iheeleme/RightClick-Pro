@@ -421,7 +421,7 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
+        configuration.activates = false
         NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { _, error in
             if let error {
                 NSLog("RightClick Pro failed to open main app: \(error.localizedDescription)")

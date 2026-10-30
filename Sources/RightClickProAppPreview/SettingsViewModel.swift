@@ -1426,7 +1426,6 @@ final class SettingsViewModel: NSObject, ObservableObject {
             return
         }
         try? FileManager.default.removeItem(at: paths.pendingCommandRunURL)
-        NSApplication.shared.activate(ignoringOtherApps: true)
         CommandRunWindowCoordinator.shared.open(
             request: request,
             paths: paths,

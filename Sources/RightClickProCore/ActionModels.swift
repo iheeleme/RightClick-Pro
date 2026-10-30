@@ -294,7 +294,7 @@ public struct RightClickProConfig: Codable, Equatable, Sendable {
                 title: "剪切",
                 kind: .cut,
                 visibility: [.selection],
-                placement: .submenu,
+                placement: .rootMenu,
                 group: .fileOperations,
                 order: 20
             ),

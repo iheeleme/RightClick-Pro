@@ -353,7 +353,7 @@ public struct ConfigurationBootstrapper {
                 title: "剪切",
                 kind: .cut,
                 visibility: [.selection],
-                placement: .submenu,
+                placement: .rootMenu,
                 group: .fileOperations,
                 order: order
             )

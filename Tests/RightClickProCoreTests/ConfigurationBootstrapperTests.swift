@@ -19,6 +19,12 @@ final class ConfigurationBootstrapperTests: XCTestCase {
         XCTAssertTrue(result.config.actions.contains { $0.kind == .openInApp })
         XCTAssertTrue(result.config.actions.contains { $0.kind == .runCommand })
 
+        let selectionMenu = MenuBuilder().buildMenu(
+            config: result.config,
+            context: FinderContext(invocation: .selection, targetDirectory: baseDirectory, selectedItems: [baseDirectory])
+        )
+        XCTAssertTrue(selectionMenu.rootItems.contains { $0.id == "cut-selection" })
+
         if !result.bookmarks.bookmarks.isEmpty {
             XCTAssertTrue(result.config.actions.contains { $0.kind == .openDirectory })
             XCTAssertEqual(result.config.schemaVersion, 2)

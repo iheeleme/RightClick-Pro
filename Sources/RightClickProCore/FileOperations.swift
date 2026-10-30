@@ -186,6 +186,11 @@ public final class FileOperationService {
         var failures: [FileOperationFailure] = []
 
         for (index, sourceURL) in sourceURLs.enumerated() {
+            // 移动回所在目录是空操作；否则冲突处理会把原文件改名成「… copy」。
+            if operation == .move, isSameDirectory(sourceURL.deletingLastPathComponent(), destinationDirectory) {
+                completed.append(FileOperationOutcome(sourceURL: sourceURL, destinationURL: sourceURL, operation: operation))
+                continue
+            }
             do {
                 let destinationURL = try preparedDestination(
                     sourceURL: sourceURL,
@@ -272,6 +277,10 @@ public final class FileOperationService {
         case .cancel:
             throw FileOperationError.cancelled
         }
+    }
+
+    private func isSameDirectory(_ lhs: URL, _ rhs: URL) -> Bool {
+        lhs.standardizedFileURL.resolvingSymlinksInPath().path == rhs.standardizedFileURL.resolvingSymlinksInPath().path
     }
 
     private func availableCopyURL(for url: URL) -> URL {
