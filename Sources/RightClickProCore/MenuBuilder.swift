@@ -119,11 +119,13 @@ public struct MenuBuilder {
     public func buildMenu(
         config: RightClickProConfig,
         context: FinderContext,
-        bookmarks: DirectoryBookmarkCatalog = DirectoryBookmarkCatalog()
+        bookmarks: DirectoryBookmarkCatalog = DirectoryBookmarkCatalog(),
+        hasCutItems: Bool = true
     ) -> MenuPresentation {
         let visibleActions = config.actions
             .filter { $0.isEnabled }
             .filter { $0.visibility.contains(context.invocation.visibility) }
+            .filter { $0.kind != .paste || (hasCutItems && context.pasteDestination != nil) }
             .sorted { lhs, rhs in
                 if lhs.order == rhs.order {
                     return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending

@@ -81,6 +81,39 @@ final class MenuBuilderTests: XCTestCase {
         XCTAssertEqual(menu.groupedSubmenuItems[.fileOperations]?.map(\.id), ["selection"])
     }
 
+    func testPasteRequiresCutItemsAndAFolderDestination() throws {
+        let directory = try temporaryDirectory()
+        let folder = directory.appendingPathComponent("folder")
+        let package = directory.appendingPathComponent("Tool.app")
+        let file = directory.appendingPathComponent("notes.txt")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try "notes".write(to: file, atomically: true, encoding: .utf8)
+        let paste = RightClickProAction(
+            id: "paste",
+            title: "Paste",
+            kind: .paste,
+            visibility: [.container, .selection],
+            placement: .rootMenu,
+            order: 1
+        )
+        let config = RightClickProConfig(actions: [paste])
+
+        func rootIDs(_ context: FinderContext, hasCutItems: Bool = true) -> [String] {
+            MenuBuilder().buildMenu(config: config, context: context, hasCutItems: hasCutItems).rootItems.map(\.id)
+        }
+        func selection(_ items: [URL]) -> FinderContext {
+            FinderContext(invocation: .selection, targetDirectory: directory, selectedItems: items)
+        }
+
+        XCTAssertEqual(rootIDs(FinderContext(invocation: .container, targetDirectory: directory)), ["paste"])
+        XCTAssertEqual(rootIDs(FinderContext(invocation: .container, targetDirectory: directory), hasCutItems: false), [])
+        XCTAssertEqual(rootIDs(selection([folder])), ["paste"])
+        XCTAssertEqual(rootIDs(selection([file])), [])
+        XCTAssertEqual(rootIDs(selection([package])), [])
+        XCTAssertEqual(rootIDs(selection([folder, file])), [])
+    }
+
     func testMenuAssignsDeveloperAppIcon() {
         let entrypoint = DeveloperEntrypoint(
             id: "cursor",

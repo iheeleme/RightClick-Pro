@@ -146,6 +146,56 @@ final class ActionRunnerTests: XCTestCase {
         XCTAssertNil(try clipboard.load())
     }
 
+    func testPasteOnRightClickedFolderMovesIntoThatFolderAndRejectsFileTargets() throws {
+        let directory = try temporaryDirectory()
+        let folder = directory.appendingPathComponent("folder")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("draft.txt")
+        let otherFile = directory.appendingPathComponent("other.txt")
+        try "draft".write(to: file, atomically: true, encoding: .utf8)
+        try "other".write(to: otherFile, atomically: true, encoding: .utf8)
+
+        let paste = RightClickProAction(
+            id: "paste",
+            title: "Paste",
+            kind: .paste,
+            visibility: [.container, .selection],
+            placement: .rootMenu,
+            group: .fileOperations,
+            order: 1
+        )
+        let clipboard = InMemoryCutClipboardStore(record: CutClipboardRecord(sourceURLs: [file]))
+        let opener = RecordingURLOpener()
+        let runner = ActionRunner(
+            configProvider: StaticRightClickProConfigProvider(config: RightClickProConfig(actions: [paste])),
+            operationLog: InMemoryOperationLog(),
+            cutClipboard: clipboard,
+            urlOpener: opener,
+            developerAppOpener: opener
+        )
+
+        // Finder 右键文件夹时 targetDirectory 是窗口所在目录，粘贴目标必须是被右键的文件夹。
+        let fileTargetResult = runner.run(
+            ActionRequest(
+                actionID: "paste",
+                context: FinderContext(invocation: .selection, targetDirectory: directory, selectedItems: [otherFile])
+            )
+        )
+        let folderTargetResult = runner.run(
+            ActionRequest(
+                actionID: "paste",
+                context: FinderContext(invocation: .selection, targetDirectory: directory, selectedItems: [folder])
+            )
+        )
+
+        XCTAssertEqual(fileTargetResult.status, .failure)
+        XCTAssertEqual(fileTargetResult.message, ActionRunnerError.invalidPasteDestination.errorDescription)
+        XCTAssertEqual(folderTargetResult.status, .success)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("draft.txt").path))
+        XCTAssertNil(try clipboard.load())
+    }
+
     func testPasteRetainsOnlyFailedItemsAndRetriesWithoutRepeatingCompletedItems() throws {
         let directory = try temporaryDirectory()
         let targetDirectory = directory.appendingPathComponent("target")

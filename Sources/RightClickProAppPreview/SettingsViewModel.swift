@@ -433,7 +433,10 @@ final class SettingsViewModel: NSObject, ObservableObject {
             } else {
                 setStatus("已加载本地配置", tone: .neutral)
             }
-            checkForPendingCommandRun()
+            // bootstrap 可能发生在 SwiftUI 的 StateObject 更新中，待下一轮主队列再派发命令。
+            DispatchQueue.main.async { [weak self] in
+                self?.checkForPendingCommandRun()
+            }
         } catch {
             setStatus("配置加载失败：\(error.localizedDescription)", tone: .error)
         }
@@ -961,9 +964,8 @@ final class SettingsViewModel: NSObject, ObservableObject {
             actionID: action.id,
             context: FinderContext(invocation: .container, targetDirectory: targetDirectory)
         )
-        CommandRunWindowCoordinator.shared.open(
+        CommandRunCoordinator.shared.runInBackground(
             request: request,
-            paths: paths,
             onFinish: { [weak self] in self?.reloadRecentOperations() }
         )
     }
@@ -1426,10 +1428,8 @@ final class SettingsViewModel: NSObject, ObservableObject {
             return
         }
         try? FileManager.default.removeItem(at: paths.pendingCommandRunURL)
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        CommandRunWindowCoordinator.shared.open(
+        CommandRunCoordinator.shared.runInBackground(
             request: request,
-            paths: paths,
             onFinish: { [weak self] in self?.reloadRecentOperations() }
         )
     }

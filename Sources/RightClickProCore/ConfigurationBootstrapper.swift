@@ -339,7 +339,7 @@ public struct ConfigurationBootstrapper {
                 id: "paste-here",
                 title: "粘贴到此处",
                 kind: .paste,
-                visibility: [.container],
+                visibility: [.container, .selection],
                 placement: .rootMenu,
                 group: .fileOperations,
                 order: order
@@ -353,7 +353,7 @@ public struct ConfigurationBootstrapper {
                 title: "剪切",
                 kind: .cut,
                 visibility: [.selection],
-                placement: .submenu,
+                placement: .rootMenu,
                 group: .fileOperations,
                 order: order
             )

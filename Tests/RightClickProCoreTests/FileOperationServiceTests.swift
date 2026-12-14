@@ -50,6 +50,27 @@ final class FileOperationServiceTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: destinationDirectory.appendingPathComponent("done.txt").path))
     }
 
+    func testMoveBatchIntoSourceDirectoryLeavesItemInPlace() throws {
+        let directory = try temporaryDirectory()
+        let source = directory.appendingPathComponent("report.docx")
+        try "report".write(to: source, atomically: true, encoding: .utf8)
+        let service = FileOperationService(conflictResolver: FixedConflictResolver(.keepBoth))
+
+        // Finder 给出的目标目录 URL 常带结尾斜杠，也要识别为同一目录。
+        let result = try service.moveBatch([source], to: URL(fileURLWithPath: directory.path + "/", isDirectory: true))
+
+        XCTAssertTrue(result.failures.isEmpty)
+        XCTAssertEqual(result.completed.map(\.destinationURL.path), [source.path])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("report copy.docx").path))
+
+        // 源文件已不存在时不能当作「已在目标目录」而算完成。
+        try FileManager.default.removeItem(at: source)
+        let missingResult = try service.moveBatch([source], to: directory)
+        XCTAssertTrue(missingResult.completed.isEmpty)
+        XCTAssertEqual(missingResult.remainingSourceURLs, [source])
+    }
+
     func testCopyBatchContinuesAfterMissingSource() throws {
         let sourceDirectory = try temporaryDirectory()
         let destinationDirectory = try temporaryDirectory()

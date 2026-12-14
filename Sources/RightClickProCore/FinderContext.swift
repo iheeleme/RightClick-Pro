@@ -31,6 +31,25 @@ public struct FinderContext: Codable, Equatable, Sendable {
         self.targetDirectory = targetDirectory
         self.selectedItems = selectedItems
     }
+
+    // 粘贴目标：空白处右键是当前目录；右键单个文件夹是该文件夹；文件、多选和文件包都不能作为目标。
+    public var pasteDestination: URL? {
+        switch invocation {
+        case .container, .toolbar:
+            return targetDirectory
+        case .selection:
+            guard
+                selectedItems.count == 1,
+                let item = selectedItems.first,
+                let values = try? item.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]),
+                values.isDirectory == true,
+                values.isPackage != true
+            else {
+                return nil
+            }
+            return item
+        }
+    }
 }
 
 public struct ActionRequest: Codable, Equatable, Sendable {
