@@ -3,6 +3,15 @@ import RightClickProCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+@MainActor
+protocol CommandRunClient {
+    func startCommandRun(_ request: PendingCommandRunRequest, completion: @escaping (Result<CommandRunSnapshot, Error>) -> Void)
+    func commandRunStatus(runID: UUID, completion: @escaping (Result<CommandRunSnapshot, Error>) -> Void)
+    func stopCommandRun(runID: UUID, completion: @escaping (Result<CommandRunSnapshot, Error>) -> Void)
+}
+
+extension RightClickProActionRunnerXPCClient: CommandRunClient {}
+
 private enum CommandRunClientResponse: Sendable {
     case success(CommandRunSnapshot)
     case failure(String)
@@ -72,15 +81,17 @@ final class CommandRunViewModel: ObservableObject {
 
     private let request: PendingCommandRunRequest
     private let onFinish: () -> Void
-    private let actionRunnerClient = RightClickProActionRunnerXPCClient()
+    private let actionRunnerClient: any CommandRunClient
     private var didNotifyFinish = false
     private var pollTask: Task<Void, Never>?
 
     init(
         request: PendingCommandRunRequest,
+        actionRunnerClient: any CommandRunClient = RightClickProActionRunnerXPCClient(),
         onFinish: @escaping () -> Void
     ) {
         self.request = request
+        self.actionRunnerClient = actionRunnerClient
         self.onFinish = onFinish
     }
 
@@ -233,41 +244,35 @@ final class CommandRunViewModel: ObservableObject {
 }
 
 @MainActor
-final class CommandRunWindowCoordinator {
-    static let shared = CommandRunWindowCoordinator()
-    private var windows: [UUID: NSWindow] = [:]
+final class CommandRunCoordinator {
+    static let shared = CommandRunCoordinator()
+    private var activeRuns: [UUID: CommandRunViewModel] = [:]
+    private let makeClient: () -> any CommandRunClient
 
-    func open(
+    var activeRunCount: Int { activeRuns.count }
+
+    init(makeClient: @escaping () -> any CommandRunClient = { RightClickProActionRunnerXPCClient() }) {
+        self.makeClient = makeClient
+    }
+
+    func runInBackground(
         request: PendingCommandRunRequest,
-        paths: RightClickProStoragePaths,
         onFinish: @escaping () -> Void
     ) {
-        let viewModel = CommandRunViewModel(request: request, onFinish: onFinish)
-        let view = CommandRunWindow(viewModel: viewModel)
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 860, height: 560),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "\(AppMetadata.displayName) 命令运行"
-        window.isReleasedWhenClosed = false
-        window.backgroundColor = SettingsTheme.windowBackgroundColor
-        window.contentViewController = NSHostingController(rootView: view)
-        window.center()
-        // 本机定制：命令静默执行，不弹运行窗口、不抢前台（原 0.2.0 二进制补丁）。
-        windows[request.id] = window
-
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.windows[request.id] = nil
-            }
+        guard activeRuns[request.id] == nil else {
+            return
         }
-
+        // 静默运行只保留执行模型。启动期创建 NSHostingView 会重入 SwiftUI 的
+        // StateObject 初始化并崩溃；隐藏窗口也永远收不到关闭事件，导致持续累积。
+        let viewModel = CommandRunViewModel(
+            request: request,
+            actionRunnerClient: makeClient(),
+            onFinish: { [weak self] in
+                self?.activeRuns[request.id] = nil
+                onFinish()
+            }
+        )
+        activeRuns[request.id] = viewModel
         viewModel.start()
     }
 }
