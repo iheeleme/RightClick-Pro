@@ -8,6 +8,7 @@ public enum ActionRunnerError: Error, Equatable, LocalizedError {
     case templateNotFound(String)
     case developerEntrypointNotFound(String)
     case emptyClipboard
+    case invalidPasteDestination
 
     public var errorDescription: String? {
         switch self {
@@ -25,6 +26,8 @@ public enum ActionRunnerError: Error, Equatable, LocalizedError {
             return "找不到开发者入口：\(id)"
         case .emptyClipboard:
             return "RightClick Pro 剪切板为空"
+        case .invalidPasteDestination:
+            return "只能粘贴到文件夹：请在目标文件夹上右键，或在文件夹窗口空白处右键"
         }
     }
 }
@@ -161,7 +164,10 @@ public final class ActionRunner {
             guard let record = try cutClipboard.load(), !record.sourceURLs.isEmpty else {
                 throw ActionRunnerError.emptyClipboard
             }
-            let batch = try fileService.moveBatch(record.sourceURLs, to: request.context.targetDirectory)
+            guard let destination = request.context.pasteDestination else {
+                throw ActionRunnerError.invalidPasteDestination
+            }
+            let batch = try fileService.moveBatch(record.sourceURLs, to: destination)
             var result = actionResult(
                 requestID: request.id,
                 batch: batch,

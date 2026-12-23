@@ -109,12 +109,21 @@ public enum CommandTemplateVariableResolver {
             "selectedPaths": context.selectedItems.map { shellQuoted($0.path) }.joined(separator: " ")
         ]
 
-        let names = variableNames(in: command)
-        for name in names {
+        let pattern = #"\{\{([A-Za-z][A-Za-z0-9]*)\}\}"#
+        let regex = try NSRegularExpression(pattern: pattern)
+        let matches = regex.matches(in: command, range: NSRange(command.startIndex..<command.endIndex, in: command))
+        // 只替换模板原文中的占位符；路径内的 {{...}} 是文件名，不能再被展开。
+        // 从后往前替换，使前面的 UTF-16 范围保持有效。
+        for match in matches.reversed() {
+            guard let range = Range(match.range, in: command),
+                  let nameRange = Range(match.range(at: 1), in: command) else {
+                continue
+            }
+            let name = String(command[nameRange])
             guard let value = replacements[name] else {
                 throw CommandTemplateError.unsupportedVariable(name)
             }
-            command = command.replacingOccurrences(of: "{{\(name)}}", with: value)
+            command.replaceSubrange(range, with: value)
         }
         return command
     }
@@ -126,20 +135,6 @@ public enum CommandTemplateVariableResolver {
         let firstSet = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_")
         let restSet = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
         return firstSet.contains(first) && name.unicodeScalars.dropFirst().allSatisfy { restSet.contains($0) }
-    }
-
-    private static func variableNames(in command: String) -> [String] {
-        let pattern = #"\{\{([A-Za-z][A-Za-z0-9]*)\}\}"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return []
-        }
-        let nsRange = NSRange(command.startIndex..<command.endIndex, in: command)
-        return regex.matches(in: command, range: nsRange).compactMap { match in
-            guard let range = Range(match.range(at: 1), in: command) else {
-                return nil
-            }
-            return String(command[range])
-        }
     }
 
     private static func shellQuoted(_ value: String) -> String {

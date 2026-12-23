@@ -32,6 +32,33 @@ final class CommandTemplateTests: XCTestCase {
         XCTAssertFalse(CommandTemplateVariableResolver.validateEnvironmentName("BAD-NAME"))
     }
 
+    func testCommandInterpolationPreservesVariableNamesInsidePaths() throws {
+        let template = CommandTemplate(
+            id: "copy-path", title: "Copy path",
+            command: "printf '%s\\n' {{selectedPaths}} {{currentDirectory}} {{selectedPath}}"
+        )
+        let context = FinderContext(
+            invocation: .selection,
+            targetDirectory: URL(fileURLWithPath: "/tmp/中文 空格"),
+            selectedItems: [URL(fileURLWithPath: "/tmp/{{currentDirectory}} {{selectedPath}}.txt")]
+        )
+
+        let command = try CommandTemplateVariableResolver.interpolatedCommand(template: template, context: context)
+
+        XCTAssertEqual(
+            command,
+            "printf '%s\\n' '/tmp/{{currentDirectory}} {{selectedPath}}.txt' '/tmp/中文 空格' '/tmp/{{currentDirectory}} {{selectedPath}}.txt'"
+        )
+    }
+
+    func testCommandInterpolationRejectsUnsupportedTemplateVariable() {
+        let template = CommandTemplate(id: "bad", title: "Bad", command: "echo {{unknown}}")
+        let context = FinderContext(invocation: .container, targetDirectory: URL(fileURLWithPath: "/tmp"))
+        XCTAssertThrowsError(try CommandTemplateVariableResolver.interpolatedCommand(template: template, context: context)) { error in
+            XCTAssertEqual(error as? CommandTemplateError, .unsupportedVariable("unknown"))
+        }
+    }
+
     func testInMemoryCommandSecretStoreRoundTripsSecret() throws {
         let store = InMemoryCommandSecretStore()
 
