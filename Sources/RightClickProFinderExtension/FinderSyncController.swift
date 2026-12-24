@@ -587,6 +587,8 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else {
             return nil
         }
+        // Finder supplies the current menu foreground, including highlighted items.
+        image.isTemplate = true
         cachePlaceholder(image, forKey: cacheKey)
         return placeholderIconCache[cacheKey]
     }
