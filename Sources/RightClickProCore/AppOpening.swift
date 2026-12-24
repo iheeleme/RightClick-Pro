@@ -9,11 +9,14 @@ public protocol DeveloperAppOpening {
 }
 
 public enum AppOpeningError: Error, Equatable, LocalizedError {
+    case unregisteredAntigravityProject
     case appKitUnavailable
     case cannotOpen(String)
 
     public var errorDescription: String? {
         switch self {
+        case .unregisteredAntigravityProject:
+            return "未找到对应的 Antigravity 项目，请先在 Antigravity 中添加该目录后重试"
         case .appKitUnavailable:
             return "当前环境不支持 AppKit 打开动作"
         case .cannotOpen(let target):
@@ -29,6 +32,8 @@ struct DeveloperWorkspaceOpenPlan: Equatable {
 
 enum DeveloperAppOpenPlan: Equatable {
     case application(appURL: URL, targetURL: URL)
+    case workspaceLink(appURL: URL, link: URL)
+    case registerAntigravityProject(appURL: URL)
     case workspaceCommand(DeveloperWorkspaceOpenPlan)
 }
 
@@ -37,9 +42,32 @@ enum DeveloperAppOpenPlanner {
         for entrypoint: DeveloperEntrypoint,
         targetURL: URL,
         appURL: URL,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        antigravityProjects: URL? = nil
     ) -> DeveloperAppOpenPlan {
         let workspaceURL = workspaceURL(for: targetURL, fileManager: fileManager)
+        let identifier = entrypoint.bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch identifier {
+        case "dev.zcode.app":
+            return linkPlan(appURL, base: "zcode://workspace/open", key: "path", value: workspaceURL.path)
+        case "ai.opencode.desktop":
+            return linkPlan(appURL, base: "opencode://open-project", key: "directory", value: workspaceURL.path)
+        case "com.google.antigravity":
+            // Older VS Code-based builds ship a workspace launcher.
+            let cli = appURL.appendingPathComponent("Contents/Resources/app/bin/antigravity")
+            if fileManager.isExecutableFile(atPath: cli.path) {
+                return .workspaceCommand(.init(executableURL: cli, arguments: [workspaceURL.path]))
+            }
+            let projects = antigravityProjects ?? fileManager.homeDirectoryForCurrentUser
+                .appendingPathComponent(".gemini/config/projects", isDirectory: true)
+            guard let id = AntigravityProject.projectID(for: workspaceURL, in: projects, fileManager: fileManager) else {
+                return .registerAntigravityProject(appURL: appURL)
+            }
+            return linkPlan(appURL, base: "antigravity://open", key: "project", value: id)
+        default:
+            break
+        }
+
         if isTerminalApp(entrypoint: entrypoint, appURL: appURL) {
             return .application(appURL: appURL, targetURL: workspaceURL)
         }
@@ -53,6 +81,14 @@ enum DeveloperAppOpenPlanner {
             return .workspaceCommand(command)
         }
         return .application(appURL: appURL, targetURL: targetURL)
+    }
+
+    private static func linkPlan(_ appURL: URL, base: String, key: String, value: String) -> DeveloperAppOpenPlan {
+        // URLSearchParams treats literal plus signs as spaces.
+        var components = URLComponents(string: base)!
+        components.queryItems = [URLQueryItem(name: key, value: value)]
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return .workspaceLink(appURL: appURL, link: components.url!)
     }
 
     private static func workspaceURL(for targetURL: URL, fileManager: FileManager) -> URL {
@@ -296,8 +332,30 @@ public struct NSWorkspaceURLOpener: URLOpening, DeveloperAppOpening {
                 withApplicationAt: appURL,
                 configuration: configuration
             ) { _, _ in }
+        case .workspaceLink(let appURL, let link):
+            try launchDesktopApp(appURL, link: link)
+        case .registerAntigravityProject(let appURL):
+            try launchDesktopApp(appURL, link: nil)
+            throw AppOpeningError.unregisteredAntigravityProject
         case .workspaceCommand(let command):
             try runWorkspaceCommand(command)
+        }
+    }
+
+    private func launchDesktopApp(_ appURL: URL, link: URL?) throws {
+        // Wait for the Launch Services handoff only, never for the editor to quit.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        process.arguments = ["-a", appURL.path] + (link.map { [$0.absoluteString] } ?? [])
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            throw AppOpeningError.cannotOpen(appURL.path)
+        }
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw AppOpeningError.cannotOpen(appURL.path)
         }
     }
 

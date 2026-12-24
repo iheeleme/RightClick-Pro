@@ -678,6 +678,8 @@ PendingCommandRunRequest(
 - CLI opener candidates must be existence-checked with `FileManager.isExecutableFile` before invocation; missing candidates fall back to `NSWorkspace.open`.
 - When the resolved dynamic target is a file and the selected app is opened through a workspace CLI, pass the file's parent directory as the workspace.
 - Terminal-like apps such as Apple Terminal, iTerm, Warp, Alacritty, and Kitty are directory targets even when opened through `NSWorkspace.open`; if the resolved dynamic target is a file, pass the file's parent directory to the app opener.
+- Resolve desktop workspace links by exact bundle identifier before title heuristics. ZCode uses `zcode://workspace/open?path=…` and OpenCode uses `opencode://open-project?directory=…`. Encode literal plus signs as `%2B`. Dispatch with `/usr/bin/open -a <app path> <link>` using distinct arguments and check the exit status.
+- Antigravity prefers its bundled editor CLI. Desktop 2.x uses `antigravity://open?project=<id>`. Read only local folder mappings from `~/.gemini/config/projects/*.json` and choose the deepest matching path by components. Never create projects or grant permissions. Test both `folderUri` and `gitFolder.folderUri`, corrupt files and sibling paths in AppOpeningTests.
 - Unknown apps must keep the previous `NSWorkspace.open([targetURL], withApplicationAt:)` behavior.
 
 #### 4. Validation & Error Matrix
@@ -689,6 +691,7 @@ PendingCommandRunRequest(
 - Recognized developer app with missing bundled/global CLI -> fall back to `NSWorkspace.open` instead of failing.
 - Terminal-like app with selected file target -> plan `.application(appURL:targetURL:)` with the selected file's parent directory, not the file URL.
 - CLI `Process.run()` failure -> return `AppOpeningError.cannotOpen(executableURL.path)`.
+- Unregistered Antigravity folder -> launch the app and report `AppOpeningError.unregisteredAntigravityProject` so the user can add it. Passing the path as a project ID can select an unrelated workspace.
 - Unknown future enum raw value in stored JSON -> config decode fails until a migration is added; add Codable compatibility tests if introducing such migration.
 
 #### 5. Good/Base/Bad Cases

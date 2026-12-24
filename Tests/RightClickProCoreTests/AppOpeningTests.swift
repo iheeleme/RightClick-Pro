@@ -2,6 +2,61 @@ import XCTest
 @testable import RightClickProCore
 
 final class AppOpeningTests: XCTestCase {
+    func testDesktopWorkspaceLinksPreserveSpecialCharactersAndUseParentForFiles() throws {
+        let folder = try temporaryDirectory().appendingPathComponent("中文 +&?#%=", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let file = folder.appendingPathComponent("Example.swift")
+        try Data().write(to: file)
+        for (id, prefix, key) in [
+            ("dev.zcode.app", "zcode://workspace/open", "path"),
+            ("ai.opencode.desktop", "opencode://open-project", "directory")
+        ] {
+            let app = try fakeApp(named: "Renamed", executablePaths: [])
+            let entry = DeveloperEntrypoint(id: "custom", title: "Terminal", bundleIdentifier: id)
+            for target in [folder, file] {
+                let plan = DeveloperAppOpenPlanner.plan(for: entry, targetURL: target, appURL: app)
+                guard case .workspaceLink(let application, let link) = plan else {
+                    return XCTFail("Expected a targeted desktop URL")
+                }
+                XCTAssertEqual(application, app)
+                XCTAssertTrue(link.absoluteString.hasPrefix(prefix + "?"))
+                XCTAssertFalse(link.absoluteString.contains("+"))
+                XCTAssertEqual(URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems,
+                               [URLQueryItem(name: key, value: folder.path)])
+            }
+        }
+    }
+
+    func testAntigravityResolvesClosestRegisteredProjectAndIgnoresSimilarNames() throws {
+        let base = try temporaryDirectory()
+        let projects = base.appendingPathComponent("projects")
+        let parent = base.appendingPathComponent("Project + 中文", isDirectory: true)
+        let nested = parent.appendingPathComponent("child", isDirectory: true)
+        for directory in [projects, nested] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        for (id, resource) in [
+            ("parent", ["folderUri": parent.absoluteString] as [String: Any]),
+            ("child", ["gitFolder": ["folderUri": nested.absoluteString]] as [String: Any])
+        ] {
+            let json: [String: Any] = ["id": id, "projectResources": ["resources": [resource]]]
+            try JSONSerialization.data(withJSONObject: json).write(to: projects.appendingPathComponent("\(id).json"))
+        }
+        try Data("invalid".utf8).write(to: projects.appendingPathComponent("broken.json"))
+        let entry = DeveloperEntrypoint(id: "custom", title: "AG", bundleIdentifier: "com.google.antigravity")
+        let app = try fakeApp(named: "Antigravity", executablePaths: [])
+        func plan(_ target: URL) -> DeveloperAppOpenPlan {
+            DeveloperAppOpenPlanner.plan(for: entry, targetURL: target, appURL: app, antigravityProjects: projects)
+        }
+        let file = nested.appendingPathComponent("main.swift")
+        try Data().write(to: file)
+        for (target, id) in [(parent, "parent"), (nested, "child"), (file, "child")] {
+            let url = try XCTUnwrap(URL(string: "antigravity://open?project=\(id)"))
+            XCTAssertEqual(plan(target), .workspaceLink(appURL: app, link: url))
+        }
+        XCTAssertEqual(plan(base.appendingPathComponent("Project + 中文2")), .registerAntigravityProject(appURL: app))
+    }
+
     func testCodexUsesBundledAppCLIWithWorkspaceDirectory() throws {
         let appURL = try fakeApp(named: "Codex", executablePaths: ["Contents/Resources/codex"])
         let workspaceURL = try temporaryDirectory()
@@ -70,6 +125,7 @@ final class AppOpeningTests: XCTestCase {
 
     func testVSCodeFamilyAppsUseBundledEditorCLI() throws {
         let cases: [(String, String, String)] = [
+            ("Antigravity", "com.google.antigravity", "Contents/Resources/app/bin/antigravity"),
             ("Visual Studio Code", "com.microsoft.VSCode", "Contents/Resources/app/bin/code"),
             ("Cursor", "com.todesktop.230313mzl4w4u92", "Contents/Resources/app/bin/cursor"),
             ("Windsurf", "com.exafunction.windsurf", "Contents/Resources/app/bin/windsurf"),
