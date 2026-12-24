@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 19
-- **Last Active**: 2026-09-12
+- **Total Sessions**: 20
+- **Last Active**: 2026-12-24
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~644 | Active |
+| `journal-1.md` | ~680 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 20 | 2026-12-24 | Finder 菜单与命令设置修复 | `5de5471`, `d8fa942`, `32a6f83`, `346e57f` | `develop` |
 | 19 | 2026-09-12 | 更新 v0.2.0 README 与界面截图 | `35c5d4b` | `task/settings-visual-unify` |
 | 18 | 2026-09-06 | Kimi 风格设置界面优化 | `2449b90` | `task/settings-visual-unify` |
 | 17 | 2026-09-06 | 增加设置主题切换 | `94c3065` | `task/settings-visual-unify` |

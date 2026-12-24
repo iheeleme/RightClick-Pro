@@ -642,3 +642,39 @@ Fast-forwarded develop with completed packaging task records, verified v0.1.4 re
 ### Next Steps
 
 - None - task complete
+
+
+## Session 20: Finder 菜单与命令设置修复
+
+**Date**: 2026-12-24
+**Task**: Finder 菜单与命令设置修复
+**Branch**: `develop`
+
+### Summary
+
+新增拷贝路径与自定义二级菜单、命令图标和运行偏好，刷新挂载卷并为菜单符号启用模板渲染。Debug 和 Release 各 100 项测试通过，预览包签名验证通过。Finder 明暗切换与 USB/SMB 仍需实测，点击无响应待复现。
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5de5471` | (see git log) |
+| `d8fa942` | (see git log) |
+| `32a6f83` | (see git log) |
+| `346e57f` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
