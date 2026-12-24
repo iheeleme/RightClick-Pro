@@ -54,11 +54,17 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         )
         applyFallbackConfiguration()
         installGlobalFinderSyncScope()
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+            center.addObserver(self, selector: #selector(refreshMountedVolumes(_:)), name: name, object: nil)
+        }
+        refreshMountedVolumes(nil)
         loadConfigurationForStartupInBackground()
         repairConfigurationInBackground(paths: paths)
     }
 
     deinit {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         DistributedNotificationCenter.default().removeObserver(
             self,
             name: Notification.Name(RightClickProConstants.configurationChangedNotificationName),
@@ -143,6 +149,22 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
                 }
             } catch {
                 NSLog("RightClick Pro Finder extension startup config load failed, using fallback menu: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private let volumeQueue = DispatchQueue(label: "com.iheeleme.rightclickpro.finder-extension.volumes")
+
+    @objc private func refreshMountedVolumes(_ notification: Notification?) {
+        // Keep enumeration of removable and network volumes off Finder's startup path.
+        volumeQueue.async { [weak self] in
+            guard let volumes = FileManager.default.mountedVolumeURLs(
+                includingResourceValuesForKeys: nil, options: .skipHiddenVolumes
+            ) else { return }
+            let roots = Set(FinderSyncScope.syncRoots(mountedVolumes: volumes))
+            DispatchQueue.main.async { [weak self] in
+                guard self != nil else { return }
+                FIFinderSyncController.default().directoryURLs = roots
             }
         }
     }
