@@ -124,7 +124,7 @@ struct CommandTemplateTableRow: View {
             Button(action: onEdit) {
                 HStack(spacing: 10) {
                     MenuIconView(
-                        icon: .systemSymbol("terminal"),
+                        icon: matchingAction.map { MenuIconResolver.icon(for: $0, config: viewModel.config) } ?? .systemSymbol("terminal"),
                         tint: SettingsTheme.accent,
                         size: 22,
                         font: .system(size: 17, weight: .semibold)
@@ -176,7 +176,7 @@ struct CommandTemplateTableRow: View {
                 RowIconButton(
                     systemImage: "play.fill",
                     accessibilityLabel: "运行 \(template.title)",
-                    helpText: "打开实时输出窗口"
+                    helpText: "运行此命令"
                 ) {
                     viewModel.runCommandTemplateFromSettings(template)
                 }
@@ -236,7 +236,7 @@ struct CommandMenuPreviewPanel: View {
                 Text("实时命令窗口")
                     .font(.headline)
                     .foregroundStyle(SettingsTheme.ink)
-                Text("从 Finder 右键触发后，\(AppMetadata.displayName) 会自动打开实时输出窗口。")
+                Text("默认在后台运行。编辑模板可开启输出窗口和完成提示。")
                     .font(.callout)
                     .foregroundStyle(SettingsTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)

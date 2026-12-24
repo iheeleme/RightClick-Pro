@@ -710,6 +710,7 @@ struct ActionVisibilityOptionRow: View {
 }
 
 struct ActionPlacementMenu: View {
+    @State private var newGroup = ""
     let action: RightClickProAction
     @ObservedObject var viewModel: SettingsViewModel
     @State private var isHovered = false
@@ -725,7 +726,8 @@ struct ActionPlacementMenu: View {
                     .foregroundStyle(placementTint)
                     .frame(width: 13)
 
-                Text(action.placement.displayName)
+                Text(action.customSubmenu ?? action.placement.displayName)
+                    .lineLimit(1)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(placementTint)
                     .lineLimit(1)
@@ -773,10 +775,26 @@ struct ActionPlacementMenu: View {
                     placement: .submenu,
                     title: "放入功能分组菜单",
                     subtitle: "归入新建文件、开发者工具等分组",
-                    isSelected: action.placement == .submenu
+                    isSelected: action.placement == .submenu && action.customSubmenu == nil
                 ) {
                     select(.submenu)
                 }
+
+                Divider()
+                let names = Set(viewModel.config.actions.compactMap(\.customSubmenu)).sorted()
+                if !names.isEmpty {
+                    Menu("移到自定义二级菜单") {
+                        ForEach(names, id: \.self) { name in
+                            Button(name) { select(.submenu, name: name) }
+                        }
+                    }
+                }
+                HStack {
+                    TextField("新二级菜单名称", text: $newGroup)
+                    Button("移入") { select(.submenu, name: newGroup) }
+                        .disabled(newGroup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(6)
             }
             .padding(8)
             .frame(width: 252)
@@ -792,12 +810,13 @@ struct ActionPlacementMenu: View {
         }
     }
 
-    private func select(_ placement: ActionPlacement) {
-        guard action.placement != placement else {
+    private func select(_ placement: ActionPlacement, name: String? = nil) {
+        guard action.placement != placement || action.customSubmenu != name else {
             isPresented = false
             return
         }
-        viewModel.setActionPlacement(placement, actionID: action.id)
+        viewModel.setActionPlacement(placement, actionID: action.id, customSubmenu: name)
+        newGroup = ""
         isPresented = false
     }
 }
@@ -1169,7 +1188,7 @@ struct FinderContextMenuMock: View {
             FinderContextMenuStaticRow(title: "快速查看")
             menuDivider
 
-            if presentation.rootItems.isEmpty && groups.isEmpty {
+            if presentation.rootItems.isEmpty && groups.isEmpty && presentation.customSubmenuItems.isEmpty {
                 FinderContextMenuStaticRow(title: "暂无启用菜单项")
             } else {
                 ForEach(presentation.rootItems) { item in
@@ -1178,6 +1197,9 @@ struct FinderContextMenuMock: View {
 
                 ForEach(groups, id: \.self) { group in
                     FinderContextMenuGroupRow(group: group)
+                }
+                ForEach(presentation.customSubmenuNames, id: \.self) { name in
+                    FinderContextMenuStaticRow(title: name, hasSubmenu: true)
                 }
             }
 

@@ -244,8 +244,16 @@ final class CommandRunViewModel: ObservableObject {
 }
 
 @MainActor
-final class CommandRunCoordinator {
+final class CommandRunCoordinator: NSObject, NSWindowDelegate {
     static let shared = CommandRunCoordinator()
+    private var outputWindows: [ObjectIdentifier: NSWindow] = [:]
+
+    func windowWillClose(_ notification: Notification) {
+        if let window = notification.object as? NSWindow {
+            outputWindows[ObjectIdentifier(window)] = nil
+        }
+    }
+
     private var activeRuns: [UUID: CommandRunViewModel] = [:]
     private let makeClient: () -> any CommandRunClient
 
@@ -257,6 +265,7 @@ final class CommandRunCoordinator {
 
     func runInBackground(
         request: PendingCommandRunRequest,
+        template: CommandTemplate? = nil,
         onFinish: @escaping () -> Void
     ) {
         guard activeRuns[request.id] == nil else {
@@ -268,11 +277,27 @@ final class CommandRunCoordinator {
             request: request,
             actionRunnerClient: makeClient(),
             onFinish: { [weak self] in
-                self?.activeRuns[request.id] = nil
+                let completed = self?.activeRuns.removeValue(forKey: request.id)
                 onFinish()
+                if let template, template.promptOnCompletion == true, let completed {
+                    let alert = NSAlert()
+                    alert.messageText = template.title
+                    alert.informativeText = completed.status.title
+                    alert.runModal()
+                }
             }
         )
         activeRuns[request.id] = viewModel
+        if let template, template.showOutputWindow == true {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: CommandRunWindow(viewModel: viewModel)))
+            window.title = template.title
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            outputWindows[ObjectIdentifier(window)] = window
+            window.center()
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
         viewModel.start()
     }
 }

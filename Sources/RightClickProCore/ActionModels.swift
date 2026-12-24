@@ -95,6 +95,9 @@ public struct CommandTemplate: Codable, Equatable, Identifiable, Sendable {
     public var workingDirectoryMode: CommandWorkingDirectoryMode
     public var timeoutSeconds: Int
     public var environment: [CommandEnvironmentVariable]
+    public var iconBundleIdentifier: String?
+    public var showOutputWindow: Bool?
+    public var promptOnCompletion: Bool?
 
     public init(
         id: String,
@@ -120,6 +123,7 @@ public struct RightClickProAction: Codable, Equatable, Identifiable, Sendable {
     public var visibility: Set<ActionVisibility>
     public var placement: ActionPlacement
     public var group: MenuGroup?
+    public var customSubmenu: String?
     public var isEnabled: Bool
     public var order: Int
     public var payload: ActionPayload

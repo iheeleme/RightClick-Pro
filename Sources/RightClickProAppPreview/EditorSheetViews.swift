@@ -292,6 +292,9 @@ struct CommandTemplateDraft: Identifiable {
     var workingDirectoryMode: CommandWorkingDirectoryMode
     var timeoutSecondsText: String
     var environmentText: String
+    var iconBundleIdentifier = ""
+    var showOutputWindow = false
+    var promptOnCompletion = false
     private var existingEnvironment: [CommandEnvironmentVariable]
 
     init() {
@@ -313,6 +316,9 @@ struct CommandTemplateDraft: Identifiable {
         command = template.command
         workingDirectoryMode = template.workingDirectoryMode
         timeoutSecondsText = "\(template.timeoutSeconds)"
+        iconBundleIdentifier = template.iconBundleIdentifier ?? ""
+        showOutputWindow = template.showOutputWindow ?? false
+        promptOnCompletion = template.promptOnCompletion ?? false
         existingEnvironment = template.environment
         environmentText = template.environment
             .map { variable in
@@ -329,7 +335,7 @@ struct CommandTemplateDraft: Identifiable {
         let timeout = Int(timeoutSecondsText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? RightClickProConstants.defaultCommandTimeoutSeconds
         let environment = try makeEnvironment(templateID: trimmedID, secretStore: secretStore)
 
-        return CommandTemplate(
+        var template = CommandTemplate(
             id: trimmedID,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
             command: command.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -337,6 +343,11 @@ struct CommandTemplateDraft: Identifiable {
             timeoutSeconds: timeout,
             environment: environment
         )
+        let bundleID = iconBundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
+        template.iconBundleIdentifier = bundleID.isEmpty ? nil : bundleID
+        template.showOutputWindow = showOutputWindow ? true : nil
+        template.promptOnCompletion = promptOnCompletion ? true : nil
+        return template
     }
 
     private func makeEnvironment(templateID: String, secretStore: CommandSecretStoring) throws -> [CommandEnvironmentVariable] {
@@ -409,7 +420,7 @@ struct CommandTemplateEditorSheet: View {
         VStack(spacing: 0) {
             EditorSheetHeader(
                 title: draft.originalID == nil ? "新增命令模板" : "编辑命令模板",
-                subtitle: "保存常用开发命令，Finder 右键触发后会打开实时输出窗口。",
+                subtitle: "设置命令、图标和运行提示。",
                 systemImage: "terminal"
             )
 
@@ -433,6 +444,18 @@ struct CommandTemplateEditorSheet: View {
                             systemImage: "textformat",
                             text: $draft.title
                         )
+                    }
+
+                    EditorTextField(
+                        title: "菜单图标的应用标识符",
+                        placeholder: "com.microsoft.Excel",
+                        helper: "使用已安装应用的图标，留空使用终端图标。",
+                        systemImage: "app",
+                        text: $draft.iconBundleIdentifier
+                    )
+                    HStack(spacing: 20) {
+                        Toggle("显示实时输出窗口", isOn: $draft.showOutputWindow)
+                        Toggle("运行结束时提示", isOn: $draft.promptOnCompletion)
                     }
 
                     EditorTextArea(

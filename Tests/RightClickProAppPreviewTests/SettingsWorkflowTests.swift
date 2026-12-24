@@ -4,6 +4,35 @@ import RightClickProCore
 
 final class SettingsWorkflowTests: XCTestCase {
     @MainActor
+    func testMixedSubmenuAndCommandPreferencesPersist() throws {
+        let (model, paths) = try fixture()
+        var draft = CommandTemplateDraft()
+        draft.iconBundleIdentifier = " com.microsoft.Excel "
+        draft.showOutputWindow = true
+        draft.promptOnCompletion = true
+        model.upsertCommandTemplate(draft)
+        let command = try XCTUnwrap(model.config.actions.first { $0.payload.commandTemplateID == draft.templateID })
+        let file = try XCTUnwrap(model.config.actions.first { $0.kind == .createFile })
+        for action in [command, file] {
+            model.setActionPlacement(.submenu, actionID: action.id, customSubmenu: " 办公 ")
+        }
+        model.saveConfig()
+        let saved = try JSONFileStore<RightClickProConfig>(url: paths.configURL).loadRequired()
+        let template = try XCTUnwrap(saved.commandTemplates.first { $0.id == draft.templateID })
+        let restored = CommandTemplateDraft(template: template)
+        XCTAssertTrue(restored.showOutputWindow)
+        XCTAssertTrue(restored.promptOnCompletion)
+        let context = FinderContext(invocation: .container, targetDirectory: paths.baseURL)
+        let menu = MenuBuilder().buildMenu(config: saved, context: context)
+        let items = try XCTUnwrap(menu.customSubmenuItems["办公"])
+        XCTAssertEqual(Set(items.map(\.id)), [command.id, file.id])
+        XCTAssertEqual(items.first { $0.id == command.id }?.icon, .appBundleIdentifier("com.microsoft.Excel"))
+        XCTAssertFalse(menu.groupedSubmenuItems.values.joined().contains { $0.id == command.id })
+        model.setActionPlacement(.submenu, actionID: command.id)
+        XCTAssertNil(model.config.actions.first { $0.id == command.id }?.customSubmenu)
+    }
+
+    @MainActor
     func testTemplateEditRoundTripsIntoExecutableActionAndDeletion() async throws {
         let (model, paths) = try fixture()
         let template = FileTemplate(id: "custom", title: "自定义", defaultFileName: "测试.md", contents: "原内容")

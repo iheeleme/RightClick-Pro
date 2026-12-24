@@ -121,6 +121,17 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
             menu.addItem(groupItem)
         }
 
+        for name in presentation.customSubmenuNames {
+            let groupItem = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+            groupItem.image = cachedMenuImage(for: .systemSymbol("folder"))
+            let submenu = NSMenu(title: name)
+            for item in presentation.customSubmenuItems[name] ?? [] {
+                submenu.addItem(nsMenuItem(for: item, context: context))
+            }
+            groupItem.submenu = submenu
+            menu.addItem(groupItem)
+        }
+
         scheduleIconPrewarming(for: presentation)
         scheduleConfigurationRefreshAfterMenu()
         logSlowMenuIfNeeded(startedAt: menuStart, itemCount: menu.items.count)
@@ -276,6 +287,7 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         var descriptors = Set<String>()
         let icons = presentation.rootItems.compactMap(\.icon)
             + presentation.groupedSubmenuItems.values.flatMap { $0.compactMap(\.icon) }
+            + presentation.customSubmenuItems.values.flatMap { $0.compactMap(\.icon) }
             + MenuGroup.allCases.map { icon(for: $0) }
 
         for icon in icons {

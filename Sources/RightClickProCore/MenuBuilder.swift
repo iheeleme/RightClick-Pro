@@ -70,6 +70,11 @@ public enum MenuIconResolver {
             }
             return .systemSymbol("app")
         case .runCommand:
+            if let id = action.payload.commandTemplateID,
+               let bundleID = config.commandTemplates.first(where: { $0.id == id })?.iconBundleIdentifier,
+               !bundleID.isEmpty {
+                return .appBundleIdentifier(bundleID)
+            }
             return .systemSymbol("terminal")
         case .undoOperation:
             return .systemSymbol("arrow.uturn.backward")
@@ -104,6 +109,10 @@ public struct MenuItemPresentation: Equatable, Identifiable, Sendable {
 
 public struct MenuPresentation: Equatable, Sendable {
     public var rootItems: [MenuItemPresentation]
+    public var customSubmenuItems: [String: [MenuItemPresentation]] = [:]
+    public var customSubmenuNames: [String] {
+        customSubmenuItems.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
     public var groupedSubmenuItems: [MenuGroup: [MenuItemPresentation]]
 
     public init(
@@ -140,19 +149,26 @@ public struct MenuBuilder {
             .prefix(max(0, config.maxRootMenuActions))
             .map { makePresentation($0, config: config, bookmarks: bookmarks) }
 
+        var custom: [String: [MenuItemPresentation]] = [:]
         var grouped: [MenuGroup: [MenuItemPresentation]] = [:]
         visibleActions
             .filter { $0.placement == .submenu }
             .forEach { action in
-                let group = action.group ?? .fileOperations
-                grouped[group, default: []].append(makePresentation(action, config: config, bookmarks: bookmarks))
+                let item = makePresentation(action, config: config, bookmarks: bookmarks)
+                if let name = action.customSubmenu, !name.isEmpty {
+                    custom[name, default: []].append(item)
+                } else {
+                    grouped[action.group ?? .fileOperations, default: []].append(item)
+                }
             }
 
         for group in Array(grouped.keys) {
             grouped[group]?.sort(by: menuItemSort)
         }
 
-        return MenuPresentation(rootItems: Array(rootItems), groupedSubmenuItems: grouped)
+        var presentation = MenuPresentation(rootItems: Array(rootItems), groupedSubmenuItems: grouped)
+        presentation.customSubmenuItems = custom
+        return presentation
     }
 
     private func makePresentation(

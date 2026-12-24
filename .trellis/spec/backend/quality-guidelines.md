@@ -1182,3 +1182,13 @@ for group in MenuGroup.allCases {
 }
 return menu.items.isEmpty ? nil : menu
 ```
+
+### Finder menu scope and user preferences
+
+1. **Scope** — Finder Sync registration, menu projection, command execution and settings migration.
+2. **Signatures** — `FinderSyncScope.syncRoots(mountedVolumes:)`, `FinderContext.pathsForClipboard`, `RightClickProAction.customSubmenu`, `CommandTemplate.iconBundleIdentifier`, `showOutputWindow` and `promptOnCompletion`.
+3. **Contracts** — Register / immediately, then refresh visible volume roots asynchronously after mount, rename and unmount. The Finder extension writes plain paths directly to NSPasteboard. System symbols use template rendering. The main app handles optional output windows and completion prompts independently.
+4. **Validation** — Trim custom names and bundle identifiers. Empty names restore the built-in group. Missing command preferences keep background execution and the terminal icon. A failed volume scan preserves registered roots.
+5. **Cases** — Multiple selections produce newline-separated paths. Empty selections use the current directory. When upgrading a full root menu, place copy-path in file operations. Preserve a disabled copy-path action.
+6. **Tests** — FinderSyncScopeTests checks deduplication and unmount. ConfigurationBootstrapperTests checks migration. SettingsWorkflowTests checks mixed groups and command preferences after save. Verify actual Finder rendering separately.
+7. **Implementation** — Keep the semantic group when assigning a custom submenu. Replacing the semantic group breaks category filters and default placement restoration.

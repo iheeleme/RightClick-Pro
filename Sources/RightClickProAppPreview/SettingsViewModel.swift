@@ -170,7 +170,7 @@ final class SettingsViewModel: NSObject, ObservableObject {
             case .developer:
                 return "管理开发者常用工具、仓库与目录的快捷入口，支持在 Finder 右键菜单中快速打开。"
             case .commands:
-                return "配置可重复执行的命令模板，并用实时输出窗口观察运行结果。"
+                return "配置常用命令、菜单图标、输出窗口和完成提示。"
             case .history:
                 return "查看剪切、复制、粘贴等文件操作记录与菜单入口。"
             case .templates:
@@ -701,7 +701,7 @@ final class SettingsViewModel: NSObject, ObservableObject {
         }
     }
 
-    func setActionPlacement(_ placement: ActionPlacement, actionID: String) {
+    func setActionPlacement(_ placement: ActionPlacement, actionID: String, customSubmenu: String? = nil) {
         guard let index = config.actions.firstIndex(where: { $0.id == actionID }) else {
             return
         }
@@ -714,6 +714,8 @@ final class SettingsViewModel: NSObject, ObservableObject {
             return
         }
 
+        let name = customSubmenu?.trimmingCharacters(in: .whitespacesAndNewlines)
+        config.actions[index].customSubmenu = placement == .submenu && name?.isEmpty == false ? name : nil
         config.actions[index].placement = placement
         markUnsaved()
     }
@@ -964,8 +966,14 @@ final class SettingsViewModel: NSObject, ObservableObject {
             actionID: action.id,
             context: FinderContext(invocation: .container, targetDirectory: targetDirectory)
         )
+        runCommand(request)
+    }
+
+    private func runCommand(_ request: PendingCommandRunRequest) {
+        let id = config.actions.first { $0.id == request.actionID }?.payload.commandTemplateID
+        let template = config.commandTemplates.first { $0.id == id }
         CommandRunCoordinator.shared.runInBackground(
-            request: request,
+            request: request, template: template,
             onFinish: { [weak self] in self?.reloadRecentOperations() }
         )
     }
@@ -1428,10 +1436,7 @@ final class SettingsViewModel: NSObject, ObservableObject {
             return
         }
         try? FileManager.default.removeItem(at: paths.pendingCommandRunURL)
-        CommandRunCoordinator.shared.runInBackground(
-            request: request,
-            onFinish: { [weak self] in self?.reloadRecentOperations() }
-        )
+        runCommand(request)
     }
 
     private var directoryActionKinds: Set<ActionKind> {
