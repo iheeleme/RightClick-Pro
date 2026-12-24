@@ -353,6 +353,15 @@ final class FinderSyncController: FIFinderSync, @unchecked Sendable {
         }
         NSLog("RightClick Pro Finder extension performing action: \(pending.actionID)")
         let request = ActionRequest(actionID: pending.actionID, context: pending.context)
+        if cachedConfig.actions.first(where: { $0.id == pending.actionID })?.kind == .copyPath {
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            if !pasteboard.setString(pending.context.pathsForClipboard, forType: .string) {
+                NSLog("RightClick Pro failed to copy paths to pasteboard")
+                NSSound.beep()
+            }
+            return
+        }
         sendToActionRunner(request)
     }
 

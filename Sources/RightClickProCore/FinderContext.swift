@@ -32,6 +32,11 @@ public struct FinderContext: Codable, Equatable, Sendable {
         self.selectedItems = selectedItems
     }
 
+    public var pathsForClipboard: String {
+        let items = selectedItems.isEmpty ? [targetDirectory] : selectedItems
+        return items.map(\.path).joined(separator: "\n")
+    }
+
     // 粘贴目标：空白处右键是当前目录；右键单个文件夹是该文件夹；文件、多选和文件包都不能作为目标。
     public var pasteDestination: URL? {
         switch invocation {

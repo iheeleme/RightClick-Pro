@@ -48,6 +48,8 @@ extension RightClickProAction {
             return "移动所选项目到指定目录"
         case .copyToDirectory:
             return "复制所选项目到指定目录"
+        case .copyPath:
+            return "拷贝所选项目或当前目录的完整路径"
         case .cut:
             return "剪切所选项目到剪贴板"
         case .paste:
@@ -87,6 +89,8 @@ extension ActionKind {
             return "移动到目录"
         case .copyToDirectory:
             return "复制到目录"
+        case .copyPath:
+            return "拷贝路径"
         case .cut:
             return "剪切"
         case .paste:

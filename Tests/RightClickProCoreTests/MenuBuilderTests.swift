@@ -2,6 +2,17 @@ import XCTest
 @testable import RightClickProCore
 
 final class MenuBuilderTests: XCTestCase {
+    func testCopyPathPreservesSelectionAndFallsBackToDirectory() {
+        let directory = URL(fileURLWithPath: "/tmp/空 格")
+        var context = FinderContext(invocation: .container, targetDirectory: directory)
+        XCTAssertEqual(context.pathsForClipboard, directory.path)
+        context.invocation = .selection
+        context.selectedItems = ["a'b", "{{selectedPath}}"].map { directory.appendingPathComponent($0) }
+        XCTAssertEqual(context.pathsForClipboard, "/tmp/空 格/a'b\n/tmp/空 格/{{selectedPath}}")
+        let menu = MenuBuilder().buildMenu(config: RightClickProConfig(), context: context)
+        XCTAssertTrue(menu.rootItems.contains { $0.id == "copy-path" })
+    }
+
     func testExternalResourceIconsExposeLightweightFallbacks() {
         XCTAssertTrue(MenuIconDescriptor.appBundleIdentifier("com.apple.Terminal").requiresExternalResourceLookup)
         XCTAssertEqual(

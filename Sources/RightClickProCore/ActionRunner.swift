@@ -116,7 +116,7 @@ public final class ActionRunner {
                 throw ActionRunnerError.missingPayload("directoryID")
             }
             return [directoryID]
-        case .cut, .paste, .createFile, .openInApp, .runCommand, .undoOperation:
+        case .copyPath, .cut, .paste, .createFile, .openInApp, .runCommand, .undoOperation:
             return []
         }
     }
@@ -198,7 +198,7 @@ public final class ActionRunner {
             try developerAppOpener.open(entrypoint, targetURL: targetURL)
             return ActionResult(requestID: request.id, status: .success, message: "已打开开发者入口", affectedURLs: [targetURL])
 
-        case .runCommand, .undoOperation:
+        case .copyPath, .runCommand, .undoOperation:
             throw ActionRunnerError.unsupportedAction(action.kind)
         }
     }

@@ -145,6 +145,13 @@ public struct ConfigurationBootstrapper {
         let bookmarkIDs = Set(bookmarks.bookmarks.map(\.id))
         let directoryIDs = defaultBookmarkIDs.filter { bookmarkIDs.contains($0) }
 
+        var copyPath = RightClickProConfig.copyPathAction
+        if !repaired.actions.contains(where: { $0.kind == .copyPath || $0.id == copyPath.id }) {
+            if repaired.actions.filter({ $0.isEnabled && $0.placement == .rootMenu }).count >= repaired.maxRootMenuActions {
+                copyPath.placement = .submenu
+            }
+            repaired.actions.append(copyPath)
+        }
         appendMissing(directoryIDs, to: &repaired.shortcutDirectoryIDs)
         appendMissingDirectoryActions(for: directoryIDs, bookmarks: bookmarks, to: &repaired.actions)
         appendMissingCommandActions(for: repaired.commandTemplates, to: &repaired.actions)
@@ -359,6 +366,8 @@ public struct ConfigurationBootstrapper {
             )
         )
         order += 10
+
+        actions.append(RightClickProConfig.copyPathAction)
 
         for bookmark in bookmarks.bookmarks {
             actions.append(contentsOf: defaultDirectoryActions(for: bookmark, startingAt: order))

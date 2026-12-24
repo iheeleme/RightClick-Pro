@@ -29,7 +29,7 @@ public enum OperationKind: String, Codable, Equatable, Sendable {
             self = .openInApp
         case .runCommand:
             self = .runCommand
-        case .undoOperation:
+        case .copyPath, .undoOperation:
             self = .unsupported
         }
     }

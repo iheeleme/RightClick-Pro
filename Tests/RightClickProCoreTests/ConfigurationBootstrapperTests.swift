@@ -2,6 +2,22 @@ import XCTest
 @testable import RightClickProCore
 
 final class ConfigurationBootstrapperTests: XCTestCase {
+    func testCopyPathMigrationPreservesFullRootAndDisabledPreference() throws {
+        let paths = RightClickProStoragePaths(baseURL: try temporaryDirectory())
+        let store = JSONFileStore<RightClickProConfig>(url: paths.configURL)
+        var legacy = RightClickProConfig()
+        legacy.actions.removeAll { $0.kind == .copyPath }
+        legacy.maxRootMenuActions = 2
+        try store.save(legacy)
+        let bootstrapper = ConfigurationBootstrapper()
+        var migrated = try bootstrapper.bootstrap(paths: paths).config
+        let index = try XCTUnwrap(migrated.actions.firstIndex { $0.kind == .copyPath })
+        XCTAssertEqual(migrated.actions[index].placement, .submenu)
+        migrated.actions[index].isEnabled = false
+        try store.save(migrated)
+        XCTAssertEqual(try bootstrapper.bootstrap(paths: paths).config, migrated)
+    }
+
     func testBootstrapCreatesConfigBookmarksAndDirectoryActions() throws {
         let baseDirectory = try temporaryDirectory()
         let paths = RightClickProStoragePaths(baseURL: baseDirectory.appendingPathComponent("config"))

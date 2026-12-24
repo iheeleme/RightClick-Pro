@@ -12,6 +12,7 @@ public enum ActionKind: String, Codable, CaseIterable, Equatable, Sendable {
     case openDirectory
     case moveToDirectory
     case copyToDirectory
+    case copyPath
     case cut
     case paste
     case createFile
@@ -278,6 +279,14 @@ public struct RightClickProConfig: Codable, Equatable, Sendable {
         ]
     }
 
+    static var copyPathAction: RightClickProAction {
+        RightClickProAction(
+            id: "copy-path", title: "拷贝路径", kind: .copyPath,
+            visibility: [.selection, .container, .toolbar],
+            placement: .rootMenu, group: .fileOperations, order: 25
+        )
+    }
+
     public static func defaultActions() -> [RightClickProAction] {
         [
             RightClickProAction(
@@ -298,6 +307,7 @@ public struct RightClickProConfig: Codable, Equatable, Sendable {
                 group: .fileOperations,
                 order: 20
             ),
+            copyPathAction,
             RightClickProAction(
                 id: "new-markdown",
                 title: "新建 Markdown 文件",

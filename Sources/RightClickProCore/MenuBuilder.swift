@@ -46,6 +46,8 @@ public enum MenuIconResolver {
                 return .filePath(bookmark.path)
             }
             return .folder
+        case .copyPath:
+            return .systemSymbol("doc.on.doc")
         case .cut:
             return .systemSymbol("scissors")
         case .paste:
