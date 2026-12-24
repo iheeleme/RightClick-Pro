@@ -678,3 +678,36 @@ Fast-forwarded develop with completed packaging task records, verified v0.1.4 re
 ### Next Steps
 
 - None - task complete
+
+
+## Session 21: 修复开发工具工作区打开方式
+
+**Date**: 2026-12-24
+**Task**: 修复开发工具工作区打开方式
+**Branch**: `develop`
+
+### Summary
+
+ZCode 和 OpenCode 按目录链接打开，Antigravity 使用内置 CLI 或匹配本机项目 ID。Debug、Release 各 102 项测试通过，已备份旧版并更新本机，核对扩展运行和配置迁移。已验证系统接收链接，未逐项点击 Finder 验收。
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8814a12` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete

@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 20
+- **Total Sessions**: 21
 - **Last Active**: 2026-12-24
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~680 | Active |
+| `journal-1.md` | ~713 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 21 | 2026-12-24 | 修复开发工具工作区打开方式 | `8814a12` | `develop` |
 | 20 | 2026-12-24 | Finder 菜单与命令设置修复 | `5de5471`, `d8fa942`, `32a6f83`, `346e57f` | `develop` |
 | 19 | 2026-09-12 | 更新 v0.2.0 README 与界面截图 | `35c5d4b` | `task/settings-visual-unify` |
 | 18 | 2026-09-06 | Kimi 风格设置界面优化 | `2449b90` | `task/settings-visual-unify` |
